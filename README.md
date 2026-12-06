@@ -1,99 +1,115 @@
-# KIT Technical Docs Writer
+# KIT Skills
 
-`kit-technical-docs-writer` is a Claude skill for writing and reviewing technical documentation and proposals for Karooth IT (BD) Limited (KIT). It gives Claude one writing standard, document templates, a quality rubric, and a fact base of KIT company and project details with a verification label on each claim. KIT engineers, business analysts, and the tender and proposal team use it to produce docs and bid sections that are consistent and that procurement evaluators can check.
+This repository holds the Claude skills used at Karooth IT (BD) Limited (KIT). A skill is a folder of instructions that Claude loads when a task matches the skill's description. Each skill here captures one KIT working standard, such as how to write technical documentation, so that Claude produces work that follows the same rules for every engineer and every project.
 
-## When to use it
+## Available skills
 
-Use the skill for:
+| Skill | Use it for |
+| --- | --- |
+| [`kit-technical-docs-writer`](kit-technical-docs-writer/) | READMEs, guides, API and reference docs, design docs, RFCs, RFP/QCBS technical proposals, and capability statements for KIT |
 
-- READMEs, setup guides, tutorials, how-tos, and runbooks for KIT systems.
-- API, configuration, schema, and device or SDK integration references.
-- Design docs, RFCs, specs, and migration plans that need review before a decision.
-- Technical sections of RFP, RFQ, EOI, and QCBS proposals.
-- Capability statements that cite KIT projects, hardware partners, or staff.
-- Reviews of existing KIT documentation against the rubric.
+## Repository layout
 
-## When not to use it
-
-- Marketing copy, brochures, or social media posts. The skill forbids promotional language.
-- Status reports.
-- Records of decisions that are already made.
-- Documents for other companies. The fact base in Appendix A describes KIT only.
-
-## Quick start
-
-1. Create a folder named `kit-technical-docs-writer`.
-2. Rename `kit-technical-docs-writer-skill.md` to `SKILL.md` and put it in that folder. Claude reads the skill only from a file named `SKILL.md`.
-3. Add this `README.md` to the same folder (optional).
-4. Zip the folder and upload it as a skill in Claude, if your organization allows custom skills.
-
-The folder should look like this:
+Each skill lives in its own folder. The folder name matches the `name` field in the skill's `SKILL.md`.
 
 ```text
-kit-technical-docs-writer/
-├── SKILL.md
-└── README.md
+skills/
+├── README.md                         # This file
+└── kit-technical-docs-writer/
+    ├── SKILL.md                      # Required: the instructions Claude reads
+    ├── README.md                     # Optional: notes for people
+    ├── references/                   # Optional: longer material SKILL.md links to
+    └── scripts/                      # Optional: helper scripts the skill runs
 ```
 
-Then ask Claude for a document. For example:
+Claude reads only `SKILL.md` automatically. Put anything Claude needs to follow in `SKILL.md` or link to it from there.
+
+## Install a skill
+
+### Claude Code
+
+Copy the skill folder into a skills directory:
+
+```bash
+git clone https://github.com/KIT-BD/skills.git
+
+# For yourself, in every project:
+mkdir -p ~/.claude/skills
+cp -r skills/kit-technical-docs-writer ~/.claude/skills/
+
+# For one project, shared with the team through that project's repository:
+mkdir -p .claude/skills
+cp -r skills/kit-technical-docs-writer .claude/skills/
+```
+
+Start a new Claude Code session. Claude lists the skill and loads it when a task matches its description.
+
+### Claude apps (web, desktop, mobile)
+
+1. Zip the skill folder so that the folder is at the top of the archive:
+
+   ```bash
+   cd skills
+   zip -r kit-technical-docs-writer.zip kit-technical-docs-writer
+   ```
+
+2. Upload the zip in Claude's skills settings. Your organization must allow custom skills.
+
+### Claude API
+
+Upload the zipped folder through the Skills API and attach it to your requests. See the [Claude API documentation](https://docs.claude.com) for the current endpoints.
+
+## Use a skill
+
+You do not need to call a skill by name. Describe the task, and Claude loads the skill whose description matches:
 
 ```text
-Write a README for the SNSOP attendance service. The audience is a new backend
-engineer. Here is the module's application.yml and controller code: [attach files]
+Write the methodology section for the attached ToR. The audience is the
+World Bank evaluation committee.
 ```
 
-Expected result: a README that starts with a one-paragraph definition, lists prerequisites before commands, puts configuration in a table, and ends with a short report giving the audience, the content type, the sources used, a rubric score, and any `[source wanted]` markers.
+To force a specific skill, name it in the request ("Use the kit-technical-docs-writer skill to ...") or, in Claude Code, run it as a slash command (`/kit-technical-docs-writer`).
 
-## What the skill contains
+## Add a new skill
 
-| Part | Contents | Use it for |
+1. Create a folder with a lowercase, hyphenated name, for example `kit-code-review`.
+2. Add a `SKILL.md` that starts with this frontmatter:
+
+   ```markdown
+   ---
+   name: kit-code-review
+   description: Review Java Spring Boot and Kotlin Multiplatform pull requests against KIT's coding standards. Use when asked to review a PR, diff, or code change.
+   ---
+
+   # KIT Code Review
+
+   [Instructions for Claude]
+   ```
+
+3. Write the body. Keep these rules:
+   - The `description` decides when Claude uses the skill. Say what the skill does and name the requests that should trigger it. Keep it under about 200 characters.
+   - Write instructions as direct commands to Claude.
+   - Put the most common path first, and edge cases after it.
+   - Keep `SKILL.md` under about 500 lines. Move long reference material into `references/` and link to it.
+   - Do not include secrets, credentials, real beneficiary data, or personal data.
+4. Add a row for the skill to the [Available skills](#available-skills) table.
+5. Test the skill: install it locally, run three or more realistic requests, and confirm that Claude loads it and follows it.
+6. Open a pull request. Describe what the skill does and include one example request with its result.
+
+## Update an existing skill
+
+- Change `SKILL.md` and describe the change in the pull request.
+- Keep the `name` field stable. Renaming a skill breaks existing installs.
+- When a skill contains company facts (for example the KIT fact base in `kit-technical-docs-writer`), add an "as of" date to each figure that changes over time, and remove facts that are no longer true.
+
+## Naming conventions
+
+| Item | Convention | Example |
 | --- | --- | --- |
-| Part 1: Language rules | Style rules, banned words and constructions (including em dashes), Markdown conventions | Every document |
-| Part 2: Workflow | Eight steps from naming the reader to the final report, plus a table of document types with KIT examples | Choosing the right document type |
-| Part 3: Page patterns | README, reference, security, device and SDK, design doc, Why & What box, proposal sections | Structuring a specific page |
-| Part 4: Truth rules | How to handle unsourced, conflicting, and volatile facts | Any claim about KIT, a client, or a system |
-| Part 5: Editing rules | Rules for splitting pages, warnings, and media | Rewrites and reviews |
-| Part 6: Quality rubric | Ten dimensions scored 0 to 2 | Deciding whether a document is ready to publish |
-| Part 7: Completeness check | Five vagueness defects and a style check | Final check before handover |
-| Part 8: Final report | What Claude reports after writing | Reviewing Claude's output |
-| Appendix A: KIT fact base | Corporate details, service lines, hardware partners, delivery lifecycle, project portfolio, due diligence items | Company and project claims |
-| Appendix B: Glossary | AFIS, NFIQ, QCBS, SNSOP, and related terms | Defining terms in documents |
+| Folder and `name` field | Lowercase, hyphenated, `kit-` prefix for KIT-specific skills | `kit-technical-docs-writer` |
+| Main file | Always `SKILL.md` | `SKILL.md` |
+| Supporting files | Lowercase, hyphenated | `references/proposal-checklist.md` |
 
-## How verification labels work
+## License
 
-Each project in Appendix A.5 has a verification label. The label decides how Claude phrases a claim for external readers such as evaluators, donors, and clients.
-
-| Label | Meaning | Example phrasing |
-| --- | --- | --- |
-| Directly verified | A government portal or procurement record names KIT | "KIT developed and maintains the BIAM TMS." |
-| Corroborated | Independent records support KIT's role, but none name KIT as the contractor for every part of the work | "KIT delivered the biometric enrolment and MIS layer for SNSOP." |
-| Partial | KIT took part in a platform that several vendors built | "KIT contributed enhancement work to the national GRS." |
-| Self-disclosed | The only source is KIT's own website | "KIT reports delivering MIMS." |
-
-When a fact has no source, Claude keeps it and marks it `**[source wanted: ...]**`. Find the source or remove the fact before you submit the document.
-
-## Maintaining the fact base
-
-Appendix A goes out of date over time. Update it when any of these change:
-
-- Headcount, office addresses, or contact details.
-- New contract awards, completion certificates, or e-GP notices.
-- World Bank Implementation Status Reports for SNSOP (beneficiary and household counts).
-- Partner status with DERMALOG, Neurotechnology, HID, or Morpho.
-- BASIS membership or ISO certification. Neither is confirmed in public records as of December 2026.
-
-Give every volatile figure an "as of" date. Remove facts that are no longer true instead of keeping them with caveats.
-
-## Limitations
-
-- Claude cannot verify facts against private KIT records. It relies on Appendix A and the files you give it.
-- The skill does not replace a buyer's required template. When an RFP sets a format, Claude follows that format and applies the skill's rules within it.
-- The founding year (2013, 2019, or 2023), office addresses, and workforce size conflict across sources. Attach the certificate of incorporation and trade licence when a buyer asks for them.
-
-## Sources
-
-The skill merges three inputs:
-
-- A general technical documentation standard based on the Mintlify guides and the Diataxis content types.
-- A design-doc standard covering proposals, RFCs, the Why & What box, and the completeness check.
-- The Karooth IT (BD) Limited institutional company profile and capability statement.
+**[source wanted: license]** No license file exists yet. Until one is added, treat the contents as internal to KIT.
