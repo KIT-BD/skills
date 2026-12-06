@@ -1,63 +1,71 @@
 # KIT Skills
 
-This repository holds the Claude skills used at Karooth IT (BD) Limited (KIT). A skill is a folder of instructions that Claude loads when a task matches the skill's description. Each skill here captures one KIT working standard, such as how to write technical documentation, so that Claude produces work that follows the same rules for every engineer and every project.
+This repository holds the Claude skills used at Karooth IT (BD) Limited (KIT). A skill is a set of instructions that Claude loads when a task matches the skill's description. Each skill here captures one KIT working standard, such as how to write technical documentation, so that Claude produces work that follows the same rules for every engineer and every project.
 
 ## Available skills
 
-| Skill | Use it for |
-| --- | --- |
-| [`kit-technical-docs-writer`](kit-technical-docs-writer/) | READMEs, guides, API and reference docs, design docs, RFCs, RFP/QCBS technical proposals, and capability statements for KIT |
+| Skill | File | Use it for |
+| --- | --- | --- |
+| `kit-technical-docs-writer` | [`kit-technical-docs-writer.md`](kit-technical-docs-writer.md) | READMEs, guides, API and reference docs, design docs, RFCs, RFP/QCBS technical proposals, and capability statements for KIT |
 
 ## Repository layout
 
-Each skill lives in its own folder. The folder name matches the `name` field in the skill's `SKILL.md`.
+Every skill is one Markdown file at the repository root. The file name matches the `name` field in the file's frontmatter.
 
 ```text
 skills/
-├── README.md                         # This file
-└── kit-technical-docs-writer/
-    ├── SKILL.md                      # Required: the instructions Claude reads
-    ├── README.md                     # Optional: notes for people
-    ├── references/                   # Optional: longer material SKILL.md links to
-    └── scripts/                      # Optional: helper scripts the skill runs
+├── README.md                        # This file
+└── kit-technical-docs-writer.md     # One skill per file
 ```
 
-Claude reads only `SKILL.md` automatically. Put anything Claude needs to follow in `SKILL.md` or link to it from there.
+> **Important:** Claude does not read these files in place. Claude needs each skill in its own folder, in a file named `SKILL.md`. The install steps below make that folder for you.
 
-## Install a skill
+## Install skills
 
 ### Claude Code
 
-Copy the skill folder into a skills directory:
+Clone the repository, then install every skill for your user account:
 
 ```bash
 git clone https://github.com/KIT-BD/skills.git
+cd skills
 
-# For yourself, in every project:
-mkdir -p ~/.claude/skills
-cp -r skills/kit-technical-docs-writer ~/.claude/skills/
-
-# For one project, shared with the team through that project's repository:
-mkdir -p .claude/skills
-cp -r skills/kit-technical-docs-writer .claude/skills/
+for f in *.md; do
+  [ "$f" = "README.md" ] && continue
+  n="${f%.md}"
+  mkdir -p ~/.claude/skills/"$n"
+  cp "$f" ~/.claude/skills/"$n"/SKILL.md
+done
 ```
 
-Start a new Claude Code session. Claude lists the skill and loads it when a task matches its description.
+To install one skill only:
+
+```bash
+n=kit-technical-docs-writer
+mkdir -p ~/.claude/skills/$n && cp $n.md ~/.claude/skills/$n/SKILL.md
+```
+
+To share a skill with everyone working in one project, replace `~/.claude/skills` with `.claude/skills` inside that project's repository and commit the result.
+
+Start a new Claude Code session. Claude lists the installed skills and loads one when a task matches its description.
+
+To update, run `git pull` and repeat the install command. It overwrites the old copies.
 
 ### Claude apps (web, desktop, mobile)
 
-1. Zip the skill folder so that the folder is at the top of the archive:
+Build a zip for each skill, then upload it:
 
-   ```bash
-   cd skills
-   zip -r kit-technical-docs-writer.zip kit-technical-docs-writer
-   ```
+```bash
+n=kit-technical-docs-writer
+mkdir -p build/$n && cp $n.md build/$n/SKILL.md
+(cd build && zip -r $n.zip $n)
+```
 
-2. Upload the zip in Claude's skills settings. Your organization must allow custom skills.
+Upload `build/kit-technical-docs-writer.zip` in Claude's skills settings. Your organization must allow custom skills.
 
 ### Claude API
 
-Upload the zipped folder through the Skills API and attach it to your requests. See the [Claude API documentation](https://docs.claude.com) for the current endpoints.
+Package the skill the same way as for the Claude apps, then upload the zip through the Skills API. See the [Claude API documentation](https://docs.claude.com) for the current endpoints.
 
 ## Use a skill
 
@@ -72,8 +80,8 @@ To force a specific skill, name it in the request ("Use the kit-technical-docs-w
 
 ## Add a new skill
 
-1. Create a folder with a lowercase, hyphenated name, for example `kit-code-review`.
-2. Add a `SKILL.md` that starts with this frontmatter:
+1. Create a file at the repository root with a lowercase, hyphenated name, for example `kit-code-review.md`.
+2. Start the file with this frontmatter. The `name` must match the file name without `.md`:
 
    ```markdown
    ---
@@ -89,26 +97,32 @@ To force a specific skill, name it in the request ("Use the kit-technical-docs-w
 3. Write the body. Keep these rules:
    - The `description` decides when Claude uses the skill. Say what the skill does and name the requests that should trigger it. Keep it under about 200 characters.
    - Write instructions as direct commands to Claude.
-   - Put the most common path first, and edge cases after it.
-   - Keep `SKILL.md` under about 500 lines. Move long reference material into `references/` and link to it.
+   - Put the most common path first and edge cases after it.
+   - Keep the file under about 500 lines.
+   - Keep the skill in one file. This layout has no place for supporting files, scripts, or a per-skill README, so put notes for people in a short section at the end of the skill file.
    - Do not include secrets, credentials, real beneficiary data, or personal data.
 4. Add a row for the skill to the [Available skills](#available-skills) table.
-5. Test the skill: install it locally, run three or more realistic requests, and confirm that Claude loads it and follows it.
+5. Test the skill: install it with the commands above, run three or more realistic requests, and confirm that Claude loads it and follows it.
 6. Open a pull request. Describe what the skill does and include one example request with its result.
 
 ## Update an existing skill
 
-- Change `SKILL.md` and describe the change in the pull request.
-- Keep the `name` field stable. Renaming a skill breaks existing installs.
-- When a skill contains company facts (for example the KIT fact base in `kit-technical-docs-writer`), add an "as of" date to each figure that changes over time, and remove facts that are no longer true.
+- Change the skill file and describe the change in the pull request.
+- Keep the file name and the `name` field stable. Renaming a skill breaks existing installs.
+- When a skill contains company facts (for example the KIT fact base in `kit-technical-docs-writer.md`), give each figure that changes over time an "as of" date, and remove facts that are no longer true.
 
 ## Naming conventions
 
 | Item | Convention | Example |
 | --- | --- | --- |
-| Folder and `name` field | Lowercase, hyphenated, `kit-` prefix for KIT-specific skills | `kit-technical-docs-writer` |
-| Main file | Always `SKILL.md` | `SKILL.md` |
-| Supporting files | Lowercase, hyphenated | `references/proposal-checklist.md` |
+| Skill file | `<name>.md` at the root, lowercase, hyphenated | `kit-technical-docs-writer.md` |
+| `name` field | Same as the file name without `.md` | `kit-technical-docs-writer` |
+| Prefix | `kit-` for KIT-specific skills | `kit-code-review` |
+| Reserved file | `README.md` is the only non-skill file at the root | |
+
+## When to move to folders
+
+Switch to one folder per skill (`<name>/SKILL.md`) when a skill needs supporting files such as reference documents, templates, or scripts. Claude Code and the Claude apps use that layout natively, so the install becomes a plain copy.
 
 ## License
 
