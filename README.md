@@ -4,21 +4,48 @@ This repository holds the Claude skills used at Karooth IT (BD) Limited (KIT). A
 
 ## Available skills
 
-| Skill | File | Use it for |
-| --- | --- | --- |
-| `kit-technical-docs-writer` | [`kit-technical-docs-writer.md`](kit-technical-docs-writer.md) | READMEs, guides, API and reference docs, design docs, RFCs, RFP/QCBS technical proposals, and capability statements for KIT |
+### KIT standards
+
+| Skill | Use it for |
+| --- | --- |
+| [`kit-technical-docs-writer`](kit-technical-docs-writer/SKILL.md) | READMEs, guides, API and reference docs, design docs, RFCs, RFP/QCBS technical proposals, and capability statements for KIT |
+
+### SNSOP frontend
+
+For the five SNSOP Angular portals: master, beneficiary, payment, GRM, and document management.
+
+| Skill | Use it for |
+| --- | --- |
+| [`snsop-fix`](snsop-fix/SKILL.md) | Finding and fixing a bug or regression in one portal |
+| [`snsop-feature`](snsop-feature/SKILL.md) | Adding a page, form, report, export, or API call |
+| [`snsop-cross-portal`](snsop-cross-portal/SKILL.md) | Changing code or behavior that is copied between portals, such as sign-in or the geo selector |
+| [`snsop-verify`](snsop-verify/SKILL.md) | Type-checking, running related specs, and building before a change is called done |
+
+These four skills refer to each other, so install them together. They expect the `CLAUDE.md` file in each portal repository. `snsop-verify` also needs Node 24, Chrome, and installed npm dependencies.
 
 ## Repository layout
 
-Every skill is one Markdown file at the repository root. The file name matches the `name` field in the file's frontmatter.
+Every skill is one folder at the repository root. The folder name matches the `name` field in the frontmatter of its `SKILL.md`.
 
 ```text
 skills/
-├── README.md                        # This file
-└── kit-technical-docs-writer.md     # One skill per file
+├── README.md                     # This file
+├── kit-technical-docs-writer/
+│   └── SKILL.md
+├── snsop-cross-portal/
+│   ├── SKILL.md                  # Instructions, loaded when the skill is used
+│   └── scripts/                  # Scripts that Claude runs
+├── snsop-feature/
+│   ├── SKILL.md
+│   └── references/               # Detail that Claude reads only when needed
+├── snsop-fix/
+│   └── SKILL.md
+└── snsop-verify/
+    ├── SKILL.md
+    └── scripts/
 ```
 
-> **Important:** Claude does not read these files in place. Claude needs each skill in its own folder, in a file named `SKILL.md`. The install steps below make that folder for you.
+Claude Code and the Claude apps use this layout natively, so installing a skill is a plain copy of its folder.
 
 ## Install skills
 
@@ -30,11 +57,11 @@ Clone the repository, then install every skill for your user account:
 git clone https://github.com/KIT-BD/skills.git
 cd skills
 
-for f in *.md; do
-  [ "$f" = "README.md" ] && continue
-  n="${f%.md}"
-  mkdir -p ~/.claude/skills/"$n"
-  cp "$f" ~/.claude/skills/"$n"/SKILL.md
+mkdir -p ~/.claude/skills
+for f in */SKILL.md; do
+  n="${f%/SKILL.md}"
+  rm -rf ~/.claude/skills/"$n"
+  cp -R "$n" ~/.claude/skills/
 done
 ```
 
@@ -42,14 +69,14 @@ To install one skill only:
 
 ```bash
 n=kit-technical-docs-writer
-mkdir -p ~/.claude/skills/$n && cp $n.md ~/.claude/skills/$n/SKILL.md
+mkdir -p ~/.claude/skills && cp -R $n ~/.claude/skills/
 ```
 
 To share a skill with everyone working in one project, replace `~/.claude/skills` with `.claude/skills` inside that project's repository and commit the result.
 
 Start a new Claude Code session. Claude lists the installed skills and loads one when a task matches its description.
 
-To update, run `git pull` and repeat the install command. It overwrites the old copies.
+To update, run `git pull` and repeat the first install command. It replaces the old copies.
 
 ### Claude apps (web, desktop, mobile)
 
@@ -57,8 +84,7 @@ Build a zip for each skill, then upload it:
 
 ```bash
 n=kit-technical-docs-writer
-mkdir -p build/$n && cp $n.md build/$n/SKILL.md
-(cd build && zip -r $n.zip $n)
+mkdir -p build && zip -r build/$n.zip $n
 ```
 
 Upload `build/kit-technical-docs-writer.zip` in Claude's skills settings. Your organization must allow custom skills.
@@ -80,8 +106,8 @@ To force a specific skill, name it in the request ("Use the kit-technical-docs-w
 
 ## Add a new skill
 
-1. Create a file at the repository root with a lowercase, hyphenated name, for example `kit-code-review.md`.
-2. Start the file with this frontmatter. The `name` must match the file name without `.md`:
+1. Create a folder at the repository root with a lowercase, hyphenated name, for example `kit-code-review/`.
+2. Create `SKILL.md` in it, starting with this frontmatter. The `name` must match the folder name:
 
    ```markdown
    ---
@@ -98,31 +124,29 @@ To force a specific skill, name it in the request ("Use the kit-technical-docs-w
    - The `description` decides when Claude uses the skill. Say what the skill does and name the requests that should trigger it. Keep it under about 200 characters.
    - Write instructions as direct commands to Claude.
    - Put the most common path first and edge cases after it.
-   - Keep the file under about 500 lines.
-   - Keep the skill in one file. This layout has no place for supporting files, scripts, or a per-skill README, so put notes for people in a short section at the end of the skill file.
-   - Do not include secrets, credentials, real beneficiary data, or personal data.
-4. Add a row for the skill to the [Available skills](#available-skills) table.
+   - Keep `SKILL.md` under about 500 lines. Move long examples and detail to `references/`, link each file directly from `SKILL.md`, and say when to read it.
+   - Put repeatable checks in `scripts/`. Make them executable, and call them through `${CLAUDE_SKILL_DIR}` so they work wherever the skill is installed.
+   - Do not add a per-skill README. Put notes for people in a short section at the end of `SKILL.md`.
+   - Do not include secrets, credentials, real beneficiary data, or personal data. This includes scripts, examples, and reference files.
+4. Add a row for the skill to the [Available skills](#available-skills) tables.
 5. Test the skill: install it with the commands above, run three or more realistic requests, and confirm that Claude loads it and follows it.
 6. Open a pull request. Describe what the skill does and include one example request with its result.
 
 ## Update an existing skill
 
-- Change the skill file and describe the change in the pull request.
-- Keep the file name and the `name` field stable. Renaming a skill breaks existing installs.
-- When a skill contains company facts (for example the KIT fact base in `kit-technical-docs-writer.md`), give each figure that changes over time an "as of" date, and remove facts that are no longer true.
+- Change the files in the skill's folder and describe the change in the pull request.
+- Keep the folder name and the `name` field stable. Renaming a skill breaks existing installs.
+- When a skill contains company facts (for example the KIT fact base in `kit-technical-docs-writer`), give each figure that changes over time an "as of" date, and remove facts that are no longer true.
+- The `snsop-*` skills are maintained in `.claude/skills/` of the SNSOP frontend workspace. Change them there first, then copy the changed folder here, so the two copies do not drift apart.
 
 ## Naming conventions
 
 | Item | Convention | Example |
 | --- | --- | --- |
-| Skill file | `<name>.md` at the root, lowercase, hyphenated | `kit-technical-docs-writer.md` |
-| `name` field | Same as the file name without `.md` | `kit-technical-docs-writer` |
-| Prefix | `kit-` for KIT-specific skills | `kit-code-review` |
-| Reserved file | `README.md` is the only non-skill file at the root | |
-
-## When to move to folders
-
-Switch to one folder per skill (`<name>/SKILL.md`) when a skill needs supporting files such as reference documents, templates, or scripts. Claude Code and the Claude apps use that layout natively, so the install becomes a plain copy.
+| Skill folder | Lowercase, hyphenated, at the repository root | `kit-technical-docs-writer/` |
+| `name` field | Same as the folder name | `kit-technical-docs-writer` |
+| Prefix | `kit-` for KIT-wide skills, the project name for project skills | `kit-code-review`, `snsop-fix` |
+| Supporting files | `references/` for documents, `scripts/` for executables | `snsop-verify/scripts/verify.sh` |
 
 ## License
 
